@@ -224,7 +224,7 @@ contract LeanPcs8288Verifier {
             // 0x6c0..0x73f   : oodPoints[0..3] (4 * 32B)
             // 0x740..0x7bf   : gammas[0..3] (4 * 32B)
             // 0x7c0..0x8ff   : gammaPub, cdEnd, cFinal, curRoot, claim, state, yOodNext, nextRoot, yPub0, yPub1
-            // 0x900..0x99f   : alphaUnpacked[0..4] (5 * 32B)
+            // 0x900..0x97f   : packed alpha (a0, a12, a012, a34)
             // 0x9a0..0xa3f   : sumUVUnpacked[0..4] (5 * 32B)
             // 0xa40..0xaff   : mu0, finalVars, powShift, q0, q1, q2
             // 0x1000..0x19ff : qIndices[0..79]
@@ -316,65 +316,80 @@ contract LeanPcs8288Verifier {
                 r := or(r0, or(shl(32, r1), or(shl(64, r2), or(shl(96, r3), shl(128, r4)))))
             }
 
+            // Prior art: gqzy1, pq-evm-blueprints PR #21 (five-MUL Kronecker packing).
+            // This schedule shares the middle cross-products. Each stored 64-bit lane
+            // contains at most four products of canonical field limbs.
             function fp5Mul(a, b) -> r {
-                let a0 := and(a, 0xffffffff)
-                let a1 := and(shr(32, a), 0xffffffff)
-                let a2 := and(shr(64, a), 0xffffffff)
-                let a3 := and(shr(96, a), 0xffffffff)
-                let a4 := shr(128, a)
-                let b0 := and(b, 0xffffffff)
-                let b1 := and(shr(32, b), 0xffffffff)
-                let b2 := and(shr(64, b), 0xffffffff)
-                let b3 := and(shr(96, b), 0xffffffff)
-                let b4 := shr(128, b)
-
-                let c5 := add(add(mul(a1, b4), mul(a2, b3)), add(mul(a3, b2), mul(a4, b1)))
-                let c6 := add(add(mul(a2, b4), mul(a3, b3)), mul(a4, b2))
-                let c7 := add(mul(a3, b4), mul(a4, b3))
-                let c8 := mul(a4, b4)
-
-                let r0 := mod(sub(add(add(OFF5, mul(a0, b0)), c5), c8), P)
-                let r1 := mod(add(add(mul(a0, b1), mul(a1, b0)), c6), P)
-                let r2 := mod(add(sub(add(OFF5, add(add(mul(a0, b2), mul(a1, b1)), mul(a2, b0))), c5), add(c7, c8)), P)
-                let r3 := mod(add(sub(add(OFF5, add(add(mul(a0, b3), mul(a1, b2)), add(mul(a2, b1), mul(a3, b0)))), c6), c8), P)
-                let r4 := mod(sub(add(OFF5, add(add(add(mul(a0, b4), mul(a1, b3)), add(mul(a2, b2), mul(a3, b1))), mul(a4, b0))), c7), P)
+                let m := 0xffffffff
+                let alo := and(a, m)
+                let a01 := or(alo, shl(32, and(a, 0xffffffff00000000)))
+                let ah := shr(64, a)
+                let a2 := and(ah, m)
+                let a12 := or(and(shr(32, a), m), shl(64, a2))
+                let a012 := or(a01, shl(128, a2))
+                let a34 := or(and(shr(32, ah), m), shl(64, shr(64, ah)))
+                let bh := shr(64, b)
+                let b012 := or(or(and(b, m), shl(32, and(b, 0xffffffff00000000))), shl(128, and(bh, m)))
+                let b34 := or(and(shr(32, bh), m), shl(64, shr(64, bh)))
+                let M0 := mul(alo, b012)
+                let M1 := mul(a12, b012)
+                let T := add(mul(a34, b012), mul(a012, b34))
+                let M4 := mul(a34, b34)
+                let L := add(add(M0, shl(64, M1)), shl(192, T))
+                let H := add(shr(128, T), shl(64, M4))
+                let m6 := 0xffffffffffffffff
+                // Degree four has five products, so add its two parts outside the packed words.
+                let c4 := add(shr(192, M1), and(shr(64, T), m6))
+                let c5 := and(H, m6)
+                let c6 := and(shr(64, H), m6)
+                let c7 := and(shr(128, H), m6)
+                let c8 := shr(192, H)
+                let r0 := mod(sub(add(OFF5, add(and(L, m6), c5)), c8), P)
+                let r1 := mod(add(and(shr(64, L), m6), c6), P)
+                let r2 := mod(add(sub(add(OFF5, and(shr(128, L), m6)), c5), add(c7, c8)), P)
+                let r3 := mod(add(sub(add(OFF5, shr(192, L)), c6), c8), P)
+                let r4 := mod(sub(add(OFF5, c4), c7), P)
                 r := or(r0, or(shl(32, r1), or(shl(64, r2), or(shl(96, r3), shl(128, r4)))))
             }
 
-            // Direct unpacked butterfly: sum_k + alpha * ((u_k - v_k)*yInv - sum_k)
-            // Reads unpacked alpha[0..4] from 0x900..0x980. Uses 0x9a0..0xa20 (sum) and 0xb00..0xb80 (t).
+            // Fold using the same convolution, with packed alpha reused for each pair.
             function foldButterfly(u, v, yInv) -> r {
-                for { let k := 0 } lt(k, 5) { k := add(k, 1) } {
-                    let sh := shl(5, k)
-                    let uk := and(shr(sh, u), 0xffffffff)
-                    let vk := and(shr(sh, v), 0xffffffff)
-                    let sk := add(uk, vk)
-                    mstore(add(0x9a0, sh), sk)
-                    let dk := mulmod(sub(add(uk, P), vk), yInv, P)
-                    mstore(add(0xb00, sh), mod(sub(add(dk, TWO_P), sk), P))
+                let m := 0xffffffff
+                let s := add(u, v)
+                let t012 := 0
+                let t34 := 0
+                {
+                    let d0 := mulmod(sub(add(and(u, m), P), and(v, m)), yInv, P)
+                    let t0 := mod(sub(add(d0, TWO_P), and(s, m)), P)
+                    let d1 := mulmod(sub(add(and(shr(32, u), m), P), and(shr(32, v), m)), yInv, P)
+                    let t1 := mod(sub(add(d1, TWO_P), and(shr(32, s), m)), P)
+                    let d2 := mulmod(sub(add(and(shr(64, u), m), P), and(shr(64, v), m)), yInv, P)
+                    let t2 := mod(sub(add(d2, TWO_P), and(shr(64, s), m)), P)
+                    let d3 := mulmod(sub(add(and(shr(96, u), m), P), and(shr(96, v), m)), yInv, P)
+                    let t3 := mod(sub(add(d3, TWO_P), and(shr(96, s), m)), P)
+                    let d4 := mulmod(sub(add(shr(128, u), P), shr(128, v)), yInv, P)
+                    let t4 := mod(sub(add(d4, TWO_P), shr(128, s)), P)
+                    t012 := or(t0, or(shl(64, t1), shl(128, t2)))
+                    t34 := or(t3, shl(64, t4))
                 }
-
-                let t0 := mload(0xb00)
-                let t1 := mload(0xb20)
-                let t2 := mload(0xb40)
-                let t3 := mload(0xb60)
-                let t4 := mload(0xb80)
-                let a0 := mload(0x900)
-                let a1 := mload(0x920)
-                let a2 := mload(0x940)
-                let a3 := mload(0x960)
-                let a4 := mload(0x980)
-
-                let c5 := add(add(mul(a1, t4), mul(a2, t3)), add(mul(a3, t2), mul(a4, t1)))
-                let c6 := add(add(mul(a2, t4), mul(a3, t3)), mul(a4, t2))
-                let c7 := add(mul(a3, t4), mul(a4, t3))
-                let c8 := mul(a4, t4)
-
-                let r0 := mod(sub(add(add(OFF5, mload(0x9a0)), add(mul(a0, t0), c5)), c8), P)
-                let r1 := mod(add(mload(0x9c0), add(add(mul(a0, t1), mul(a1, t0)), c6)), P)
-                let r2 := mod(add(sub(add(OFF5, add(mload(0x9e0), add(add(mul(a0, t2), mul(a1, t1)), mul(a2, t0)))), c5), add(c7, c8)), P)
-                let r3 := mod(add(sub(add(OFF5, add(mload(0xa00), add(add(mul(a0, t3), mul(a1, t2)), add(mul(a2, t1), mul(a3, t0))))), c6), c8), P)
-                let r4 := mod(sub(add(OFF5, add(mload(0xa20), add(add(add(mul(a0, t4), mul(a1, t3)), add(mul(a2, t2), mul(a3, t1))), mul(a4, t0)))), c7), P)
+                let A34 := mload(0x960)
+                let M0 := mul(mload(0x900), t012)
+                let M1 := mul(mload(0x920), t012)
+                let T := add(mul(A34, t012), mul(mload(0x940), t34))
+                let M4 := mul(A34, t34)
+                let L := add(add(M0, shl(64, M1)), shl(192, T))
+                let H := add(shr(128, T), shl(64, M4))
+                let m6 := 0xffffffffffffffff
+                let c4 := add(shr(192, M1), and(shr(64, T), m6))
+                let c5 := and(H, m6)
+                let c6 := and(shr(64, H), m6)
+                let c7 := and(shr(128, H), m6)
+                let c8 := shr(192, H)
+                let r0 := mod(sub(add(OFF5, add(and(s, m), add(and(L, m6), c5))), c8), P)
+                let r1 := mod(add(and(shr(32, s), m), add(and(shr(64, L), m6), c6)), P)
+                let r2 := mod(add(sub(add(OFF5, add(and(shr(64, s), m), and(shr(128, L), m6))), c5), add(c7, c8)), P)
+                let r3 := mod(add(sub(add(OFF5, add(and(shr(96, s), m), shr(192, L))), c6), c8), P)
+                let r4 := mod(sub(add(OFF5, add(shr(128, s), c4)), c7), P)
                 r := or(r0, or(shl(32, r1), or(shl(64, r2), or(shl(96, r3), shl(128, r4)))))
             }
 
@@ -514,11 +529,15 @@ contract LeanPcs8288Verifier {
                 for { let s := 0 } lt(s, 4) { s := add(s, 1) } {
                     let pairs := shl(sub(3, s), 1)
                     let alpha := mload(add(alphaBaseMem, shl(5, s)))
-                    mstore(0x900, and(alpha, 0xffffffff))
-                    mstore(0x920, and(shr(32, alpha), 0xffffffff))
-                    mstore(0x940, and(shr(64, alpha), 0xffffffff))
-                    mstore(0x960, and(shr(96, alpha), 0xffffffff))
-                    mstore(0x980, shr(128, alpha))
+                    let a0 := and(alpha, 0xffffffff)
+                    let a01 := or(a0, shl(32, and(alpha, 0xffffffff00000000)))
+                    let ahi := shr(64, alpha)
+                    let a2 := and(ahi, 0xffffffff)
+                    let a4 := shr(64, ahi)
+                    mstore(0x900, a0)
+                    mstore(0x920, or(and(shr(32, alpha), 0xffffffff), shl(64, a2)))
+                    mstore(0x940, or(a01, shl(128, a2)))
+                    mstore(0x960, or(and(shr(32, ahi), 0xffffffff), shl(64, a4)))
 
                     for { let j := 0 } lt(j, pairs) { j := add(j, 1) } {
                         let u := mload(add(0x240, shl(6, j)))
