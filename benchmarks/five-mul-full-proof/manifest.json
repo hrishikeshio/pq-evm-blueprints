@@ -1,0 +1,40 @@
+{
+  "verifier_commit": "20d4440eff75def39d638b2137382fc80233df3e",
+  "policy_version": 7,
+  "lean_version": "4.36.0",
+  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+  "mathlib_commit": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+  "bundle": {
+    "path": "koalabear-five-mul.json",
+    "sha256": "44be1d2e6150104ede19bd745c248fa1e43487ed355feebcc4d6219684afc09d"
+  },
+  "dependencies": [
+    {
+      "id": "pr-2-d3ef11e1c6a4-9381e5a789cd",
+      "path": "w3b-koalabear-quintic-irred.json",
+      "sha256": "c11c904ced67686f67cb1b73c8356b712e3ec9701eb387009eaeaeaa6b57465c"
+    },
+    {
+      "id": "pr-7-7c409471d769-af2139ca6349",
+      "path": "koalabear5-fp5-compact.json",
+      "sha256": "4b0de359f036c73564765d6b99b9fea4e882fc196a181079010b6fa0e80a1f9d"
+    },
+    {
+      "id": "pr-14-249b515f6933-271367bb95c4",
+      "path": "whir-fold-coset4.json",
+      "sha256": "6698df5eb9a872841cc1c1552882a3cc88c58b7cb5df14e2675b08861a1b6a83"
+    }
+  ],
+  "standalone": {
+    "theorem": "B_44be1d2e6150104ede19bd745c248fa1e43487ed355feebcc4d6219684afc09d.KoalaPacking.result",
+    "assembled_source_sha256": "d1cfe4fa5082090815405ae67038bcdd8d04bc4567fc4519582de330c45a0ff2",
+    "previous_local_export_sha256": "51e28c8b50ccbfe9f26b651cb4b32f9e9e6d884f274fddf2de9d2bd2ba4d24f4",
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "local_rendered_statement_bytes": 45017,
+    "hosted_statement_limit_bytes": 32768
+  }
+}

@@ -1,0 +1,2 @@
+# Preserve the exact proof inputs on Windows checkouts.
+/*.json -text
