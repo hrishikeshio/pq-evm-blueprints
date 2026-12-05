@@ -40,14 +40,6 @@ contract LeanPcs8288Verifier {
     uint256 internal constant SIGN5 = 0x0000000000000000000000008000000080000000800000008000000080000000;
     uint256 internal constant OFF5 = 22699549518137917445; // 5 * P * P
 
-    uint256 internal constant OMEGA_7  = 699882112;
-    uint256 internal constant OMEGA_11 = 2000983452;
-    uint256 internal constant OMEGA_15 = 1168510561;
-    uint256 internal constant OMEGA_16 = 1848593786;
-    uint256 internal constant OMEGA_18 = 1816824389;
-    uint256 internal constant OMEGA_19 = 339671193;
-    uint256 internal constant OMEGA_21 = 1213133211;
-    uint256 internal constant OMEGA_22 = 542991299;
 
     uint256 internal constant INV_16 = 1997537281;
     uint256 internal constant INV_ZETA_BITREV_LUT = 0x7624296544765fdc5751de1f572031df16cd01b767b1c9b100feffff00000001;
@@ -235,64 +227,55 @@ contract LeanPcs8288Verifier {
             // 0x4c00..0x55ff : foldedVals[0..79]
             // 0x5600..0x5dff : finalCoeffs[0..63]
             // 0x5e00..0x63ff : finalCoeffs absorb scratch
+            // 0x6400..0x66ff : packed query-coordinate tables
 
-            function fpPow(base, exponent) -> res {
-                res := 1
-                let cur := mod(base, P)
-                let e := exponent
-                for {} gt(e, 0) {} {
-                    if and(e, 1) {
-                        res := mulmod(res, cur, P)
-                    }
-                    cur := mulmod(cur, cur, P)
-                    e := shr(1, e)
-                }
+            // The round roots are nested powers of OMEGA_22. For depth d,
+            // reversing the zero-extended index at width 18 shifts its d-bit reversal by 18 - d.
+            // Each digit table contributes to the same inverse and next point at every depth.
+            // Constants are generated and checked by benchmarks/shared-query-coordinates/generate_coordinates.py.
+            function loadCoordinateTables() {
+                // Index bits 0..4.
+                mstore(0x6400, 0x00000001000000016bca49997f0000001af4b31e7e010002631db1b700feffff)
+                mstore(0x6420, 0x7de967536832fe4a609596d716cd01b700fb937c174e3650706bfb3267b1c9b1)
+                mstore(0x6440, 0x61ca8d8008dbd69c6d68339b7624296548eb7a173a89a02542cea96c44765fdc)
+                mstore(0x6460, 0x0026589c27ae21e26826e5795751de1f361b52b327dfce22443b463c572031df)
+                mstore(0x6480, 0x1c76ef460a28f0316a633d5074d70fd01beb53bc6d6e568d3d2b6b781191a974)
+                mstore(0x64a0, 0x0d523f92226210df7d2e34d35c9def22786ab51e63861a504ce3e4141b79e5b1)
+                mstore(0x64c0, 0x7a922e805af0e6ec32985287240f191502a0e7493893800a787cec9d466c7ff7)
+                mstore(0x64e0, 0x72154675433bb773654cbd663bc4488e620f38841335b668532444f46bca4999)
+                // Index bits 5..9.
+                mstore(0x6500, 0x0000000100000001274e1d355c4a5b9944c423b229b75a80099a432e586ff04e)
+                mstore(0x6520, 0x6b62140017668b8a6e5641e03cc6248a49c8f75f654a8bad53bd0b230a9a5626)
+                mstore(0x6540, 0x603b6d6527ad539b0eafb09c5b47c55d597fa0cb48d2e00748ca620a04c4aab7)
+                mstore(0x6560, 0x31d7bdb93546ad0e56193ba7171639a569993eaa69af7ef426f0bba13bbe793a)
+                mstore(0x6580, 0x7d084d12334d48c76a3cc536104d52696b63a5311da167897a0961db2a564a60)
+                mstore(0x65a0, 0x70313953540363e728405c4e2542797c2cdca4797d598a03524b62813b59316c)
+                mstore(0x65c0, 0x017f501a54d783362fe3e5cb02661eac3291b30f3f9e4a463e5e371e09021509)
+                mstore(0x65e0, 0x58f1ed200b4d1763652bab9139cac4e847f91cc01ed33131460e54053f7850c6)
+                // Index bits 10..13.
+                mstore(0x6600, 0x000000010000000161765dd47744959c54fea03d768fc6fa16f6d908437ce0a4)
+                mstore(0x6620, 0x5a0e07e1303964b2761522281e933074293d9d173f56e3af5c0b51b97e77ea69)
+                mstore(0x6640, 0x7c478de53e687d4d1afbcc403b725f622ec567d22cb3f80a7018a1b345b5bd2e)
+                mstore(0x6660, 0x392ac9a8300ba3ce0d41fee56107e94c5ca8bb973446e3ab1a5f6ee104092893)
+                // Index bits 14..17.
+                mstore(0x6680, 0x00000001000000015cdfb3c645a60e6161c3ac6b6e2f4d7a679caea74cd7bb26)
+                mstore(0x66a0, 0x70ba6fa8163bd499052cf0c8665070511022606757421f5d4deb13d275386aad)
+                mstore(0x66c0, 0x447eb51e6c4a8a4576af1a2b6428b7e34ac5aca165d3aa2e4728f9d1247e1bfa)
+                mstore(0x66e0, 0x2caea2e258ff6e9024270acd6566002c202e7bea71352c4c05e5bc4c37c43dd9)
             }
 
-            // Unrolled addition chain for x^(P-2) = x^0x7effffff mod P (31 mulmods, zero loop)
-            function fpInvP(x) -> inv {
-                let x2 := mulmod(x, x, P)
-                let x3 := mulmod(x2, x, P)
-                let x6 := mulmod(x3, x3, P)
-                let x7 := mulmod(x6, x, P) // 2^3 - 1
-                let t := mulmod(x7, x7, P)
-                t := mulmod(t, t, P)
-                t := mulmod(t, t, P)
-                let x3f := mulmod(t, x7, P) // 2^6 - 1
-                let x7e := mulmod(x3f, x3f, P) // 0x7e
-                t := mulmod(x3f, x3f, P)
-                t := mulmod(t, t, P)
-                t := mulmod(t, t, P)
-                t := mulmod(t, t, P)
-                t := mulmod(t, t, P)
-                t := mulmod(t, t, P)
-                let xfff := mulmod(t, x3f, P) // 2^12 - 1
-                t := mulmod(xfff, xfff, P)
-                t := mulmod(t, t, P)
-                t := mulmod(t, t, P)
-                t := mulmod(t, t, P)
-                t := mulmod(t, t, P)
-                t := mulmod(t, t, P)
-                t := mulmod(t, t, P)
-                t := mulmod(t, t, P)
-                t := mulmod(t, t, P)
-                t := mulmod(t, t, P)
-                t := mulmod(t, t, P)
-                t := mulmod(t, t, P)
-                let xffffff := mulmod(t, xfff, P) // 2^24 - 1
-                t := x7e
-                for { let i := 0 } lt(i, 24) { i := add(i, 1) } {
-                    t := mulmod(t, t, P)
-                }
-                inv := mulmod(t, xffffff, P)
-            }
-
-            function bitRev(x, bits) -> r {
-                let v := x
-                for { let i := 0 } lt(i, bits) { i := add(i, 1) } {
-                    r := or(shl(1, r), and(v, 1))
-                    v := shr(1, v)
-                }
+            // Each entry packs its inverse in the high 32 bits and its next point in the low 32 bits.
+            function coordinates(index) -> inv, nextPt {
+                let lane0 := shr(192, mload(add(0x6400, shl(3, and(index, 0x1f)))))
+                let lane1 := shr(192, mload(add(0x6500, shl(3, and(shr(5, index), 0x1f)))))
+                let lane2 := shr(192, mload(add(0x6600, shl(3, and(shr(10, index), 0xf)))))
+                let lane3 := shr(192, mload(add(0x6680, shl(3, shr(14, index)))))
+                inv := mulmod(shr(32, lane0), shr(32, lane1), P)
+                inv := mulmod(inv, shr(32, lane2), P)
+                inv := mulmod(inv, shr(32, lane3), P)
+                nextPt := mulmod(and(lane0, 0xffffffff), and(lane1, 0xffffffff), P)
+                nextPt := mulmod(nextPt, and(lane2, 0xffffffff), P)
+                nextPt := mulmod(nextPt, and(lane3, 0xffffffff), P)
             }
 
             function fp5Add(a, b) -> r {
@@ -518,13 +501,9 @@ contract LeanPcs8288Verifier {
                 good := 1
             }
 
-            function foldCoset4(qIdx, omega, qBits, alphaBaseMem) -> foldedVal, nextPt {
-                let xBase := fpPow(omega, bitRev(qIdx, qBits))
-                let invX := fpInvP(xBase)
-                nextPt := mulmod(xBase, xBase, P)
-                nextPt := mulmod(nextPt, nextPt, P)
-                nextPt := mulmod(nextPt, nextPt, P)
-                nextPt := mulmod(nextPt, nextPt, P)
+            function foldCoset4(qIdx, alphaBaseMem) -> foldedVal, nextPt {
+                let invX
+                invX, nextPt := coordinates(qIdx)
 
                 for { let s := 0 } lt(s, 4) { s := add(s, 1) } {
                     let pairs := shl(sub(3, s), 1)
@@ -772,26 +751,27 @@ contract LeanPcs8288Verifier {
 
                 // Round parameters
                 let numQ := mload(add(0xaa0, shl(5, r)))
-                let omega := OMEGA_15
                 let depth := 11
                 switch profileId
                 case 0 {
-                    if eq(r, 1) { omega := OMEGA_11 depth := 7 }
-                    if eq(r, 2) { omega := OMEGA_7 depth := 3 }
+                    if eq(r, 1) { depth := 7 }
+                    if eq(r, 2) { depth := 3 }
                 }
                 case 1 {
-                    if eq(r, 0) { omega := OMEGA_21 depth := 17 }
-                    if eq(r, 1) { omega := OMEGA_18 depth := 14 }
-                    if eq(r, 2) { omega := OMEGA_15 depth := 11 }
+                    if eq(r, 0) { depth := 17 }
+                    if eq(r, 1) { depth := 14 }
+                    if eq(r, 2) { depth := 11 }
                 }
                 default {
-                    if eq(r, 0) { omega := OMEGA_22 depth := 18 }
-                    if eq(r, 1) { omega := OMEGA_19 depth := 15 }
-                    if eq(r, 2) { omega := OMEGA_16 depth := 12 }
+                    if eq(r, 0) { depth := 18 }
+                    if eq(r, 1) { depth := 15 }
+                    if eq(r, 2) { depth := 12 }
                 }
                 let cosetMask := sub(shl(depth, 1), 1)
 
                 mstore(0x860, squeezeIndices(mload(0x860), numQ, cosetMask))
+
+                if iszero(r) { loadCoordinateTables() }
 
                 // Read leaves, hash leaves, fold cosets
                 for { let q := 0 } lt(q, numQ) { q := add(q, 1) } {
@@ -809,7 +789,7 @@ contract LeanPcs8288Verifier {
                         mstore(add(0x240, shl(5, m)), w)
                     }
                     cdPtr := add(cdPtr, 320)
-                    let fv, npt := foldCoset4(qIdx, omega, depth, alphaBase)
+                    let fv, npt := foldCoset4(qIdx, alphaBase)
                     mstore(add(0x4c00, shl(5, q)), fv)
                     if eq(r, 0) { mstore(add(0x1a00, shl(5, q)), npt) }
                     if eq(r, 1) { mstore(add(0x2400, shl(5, q)), npt) }
