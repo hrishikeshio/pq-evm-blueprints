@@ -1,0 +1,85 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Shared WHIR query coordinates for all eight hardened verifier profiles",
+  "claim": "For every valid index at each of the eight domain depths in the hardened verifier, the shared 5/5/4/4-bit coordinate tables produce the multiplicative inverse of the original query point and its sixteenth power. The proof relates the bit-reversal loop to the table exponents and checks the field roots and packed entries. On the 256-claim production fixtures, replacing per-query coordinate arithmetic on the five-MUL build saves 377,708 gas (MCA-128) and 631,439 gas (Johnson-128), with unchanged calldata.",
+  "novelty": "A single root and one set of four digit tables serve all eight source roots. The selected implementation stores two field elements per entry and uses six modular products per query. Previous bit-reversal and batch-inversion proposals retain a field exponentiation per query.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/9c20dbed771fe8d9e5be9d6df8f0515a1dbc0141/baselines/evm-leanpcs-verifier/contracts/LeanPcs8288Verifier.sol",
+      "relationship": "Supplies the source bit-reversal loop, eight domain roots, inversion and next-point equations."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/26",
+      "relationship": "Uses a nibble lookup during bit reversal and batches inversions. The shared coordinate tables instead store field powers for complete index digits."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/27",
+      "relationship": "Alternate query-coordinate optimization, reproduced on the same five-MUL verifier with the same calldata."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/21",
+      "relationship": "Prior extension-field multiplication used by the shared baseline. The coordinate theorem concerns the base field."
+    },
+    {
+      "reference": "https://github.com/hrishikeshio/pq-evm-blueprints/tree/b572076450c1c2ec0a457fb3439032f5e5d4047c/benchmarks/shared-query-coordinates",
+      "relationship": "Contains the 768 table bytes, extraction and verification script, compiler pin and matching receipts."
+    }
+  ],
+  "research_direction": "Wave 3 Challenge II and W3-B, arithmetic cost of production WHIR openings.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/9c20dbed771fe8d9e5be9d6df8f0515a1dbc0141/baselines/evm-leanpcs-verifier/contracts/LeanPcs8288Verifier.sol",
+        "title": "Hardened LeanPCS verifier",
+        "authors": [
+          "pq-evm-blueprints contributors"
+        ],
+        "relationship": "Supplies the source bit-reversal loop, eight domain roots, inversion and next-point equations.",
+        "priority_evidence": "Pinned upstream main includes hardening PR 63."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/26",
+        "title": "Bit-reversal lookup and Montgomery batch inversion",
+        "authors": [
+          "kturoh"
+        ],
+        "relationship": "Uses a nibble lookup during bit reversal and batches inversions. The shared coordinate tables instead store field powers for complete index digits.",
+        "priority_evidence": "Public PR 26 predates this work."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/27",
+        "title": "Montgomery batch inversion for query coordinates",
+        "authors": [
+          "windicitralestari01-cmd"
+        ],
+        "relationship": "Alternate query-coordinate optimization, reproduced on the same five-MUL verifier with the same calldata.",
+        "priority_evidence": "Public PR 27 predates this work."
+      },
+      {
+        "reference": "https://github.com/hrishikeshio/pq-evm-blueprints/tree/b572076450c1c2ec0a457fb3439032f5e5d4047c/benchmarks/shared-query-coordinates",
+        "title": "Shared-coordinate implementation and Osaka receipt comparisons",
+        "authors": [
+          "Hrishikesh Huilgolkar (@hrishikeshio)"
+        ],
+        "relationship": "Contains the 768 table bytes, extraction and verification script, compiler pin and matching receipts.",
+        "priority_evidence": "Implementation and benchmark are pinned to the linked commit."
+      }
+    ],
+    "discovery_basis": "The published profile roots form a repeated-squaring chain, and query indices have known bit lengths. Factoring the zero-padded reversed index by digits gives a shared pair of field powers."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/whir-shared-coordinate-tables.json",
+    "reproduce": "Run pnp check research/submissions/whir-shared-coordinate-tables.json --lean. Benchmark methodology and receipt inputs are available at https://github.com/hrishikeshio/pq-evm-blueprints/tree/b572076450c1c2ec0a457fb3439032f5e5d4047c/benchmarks/shared-query-coordinates."
+  },
+  "dependencies": [],
+  "attribution": {
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xf3C292732BDcb60C83aFf4624aF65d1e89C42696",
+    "contributions": "Hrishikesh Huilgolkar (@hrishikeshio) is the sole contributor and points recipient. AI tools assisted with implementation and checking."
+  },
+  "limitations": "The formal result covers the finite-field expressions, packed entries and original query coordinates. Gas figures come from separate local positive-fixture measurements on the hardened verifier. The bytecode, whole verifier, security bounds and exact batch crossover lie outside the formal statement."
+}
