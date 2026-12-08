@@ -1,0 +1,84 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Five MULs and six operand slices are optimal for direct KoalaBear packing",
+  "claim": "For ordinary direct products of 5-coefficient KoalaBear inputs packed at spacing 63 or 64 bits, each product that fits a u256 word at the maximal input covers at most six selected coefficient pairs. Covering all 25 pairs therefore requires at least five MULs. For disjoint nonempty five-product covers, at least six distinct operand slices are necessary. A 64-bit schedule attains five products with four distinct left slices and two right slices. The theorem checks that these five rectangles partition all 25 pairs, that each selected product fits the word, and that each selected product's 64-bit digits have no cross-digit carries. On the hardened vectors at B=256, execution plus 16 gas per calldata byte falls from 6,638,802 to 5,300,787 to 5,174,073 for MCA and from 10,671,539 to 8,614,623 to 8,419,257 for Johnson (hardened baseline, prior five-MUL schedule, new schedule). Every build passed 33 positive cases using the published proof fixtures across the opening, committed and indexing routes.",
+  "novelty": "The proof bounds all raw coefficient subsets at both spacings by the span of their largest terms, and proves the six-slice lower bound for every disjoint five-rectangle cover. PR #21 gives a five-MUL schedule with five left input slices. The new five-MUL schedule needs four, reuses A34 and allows the implementation to merge the two products occupying positions 3 through 6.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/21",
+      "relationship": "Prior five-MUL split and measured execution savings. This proof and improvement retain its MUL count."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2",
+      "relationship": "Credited KoalaBear field certificate used transitively in the separate arithmetic proof."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/7",
+      "relationship": "Credited limb multiplier and field relation used in the separate arithmetic proof."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/11",
+      "relationship": "Packed addition and subtraction schedule. The changed multiply/reconstruction uses the same sum limbs."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/14",
+      "relationship": "Credited field-level butterfly relation used in the separate arithmetic proof."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/65",
+      "relationship": "Independent delayed Horner reduction and squaring work on the hardened verifier. The packed dot-product schedule is a separate change."
+    },
+    {
+      "reference": "https://pnp.fun/changelog.json",
+      "relationship": "December 5 entry establishes PR #63 as the Challenge II reference."
+    }
+  ],
+  "research_direction": "Wave 3 Challenge II and W3-B, exact verifier arithmetic for honest LeanPCS openings.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/63",
+        "title": "Hardened LeanPCS verifier reference baseline",
+        "authors": [
+          "pq-evm-blueprints contributors"
+        ],
+        "relationship": "Official Challenge II baseline for execution comparison.",
+        "priority_evidence": "December 5 platform changelog requires the hardened starting point."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/21",
+        "title": "Five-MUL Kronecker reduction in LeanPcs8288Verifier",
+        "authors": [
+          "gqzy1"
+        ],
+        "relationship": "Baseline five-MUL arithmetic schedule and honest-vector gas comparator.",
+        "priority_evidence": "Public PR #21 at 1baffd6cbfabbc87d9c0a3b3c542160a9195cb07."
+      },
+      {
+        "reference": "https://github.com/hrishikeshio/pq-evm-blueprints/tree/07c2218a49345ea9db7562bcbb1294de5cdc5a26/benchmarks/five-mul-paired-lanes",
+        "title": "Pinned positive-vector comparison",
+        "authors": [
+          "Hrishikesh Huilgolkar"
+        ],
+        "relationship": "Benchmark source, commands, raw results, and exact baseline pins.",
+        "priority_evidence": "Companion reproduction identified by its commit SHA."
+      }
+    ],
+    "discovery_basis": "Reviewed the live research pull requests across all four Wave 3 tracks, existing credited field and fold results, and the published five-MUL comparator. Exhaustively enumerated direct rectangle covers to find the shared A34 slice and verified the combined middle word symbolically."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/koalabear-combined-middle-five-mul.json",
+    "reproduce": "Use the pinned Policy v7 client: pnp check research/submissions/koalabear-combined-middle-five-mul.json --lean. The compiler settings, vectors and measured comparison are reproducible from https://github.com/hrishikeshio/pq-evm-blueprints/tree/07c2218a49345ea9db7562bcbb1294de5cdc5a26/benchmarks/five-mul-paired-lanes."
+  },
+  "dependencies": [],
+  "attribution": {
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xf3C292732BDcb60C83aFf4624aF65d1e89C42696",
+    "contributions": "Hrishikesh Huilgolkar (@hrishikeshio). An AI coding tool was used for the local implementation and checks."
+  },
+  "limitations": "The MUL minimum is specific to fixed-spacing directs on raw coefficient subsets, universal word fit, and recovery of all 25 pair terms. It imposes no lower bound on Karatsuba, signed encodings, MULMOD, truncated products with corrections, or EVM gas. The selected theorem concerns product geometry and exact fit of the attaining schedule. Integer word reconstruction and agreement with the credited fold and multiplier belong to a separate Lean source. The positive-vector benchmark provides no EVM-bytecode equivalence or WHIR soundness result. The benchmark profile names are source labels; the work does not certify 128-bit security or claim a gas ladder rung."
+}
