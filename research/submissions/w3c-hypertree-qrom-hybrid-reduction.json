@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "W3C.HypertreeQromHybridReduction: d-layer hypertree divergence extractor and linear QROM hybrid bound",
+  "claim": "Formalizes Policy v7 blueprint node W3C.HypertreeQromHybridReduction in Wave3.Qrom.hypertree_hybrid_reduction: (1) Deterministic d-layer hypertree divergence extraction (no rewinding): for any d >= 0 layers where forgedRoot d = honestRoot d (matching public top key) and every layer l < d authenticates forgedRoot l under forgedRoot (l+1), either forgedRoot 0 = honestRoot 0 (direct FORS+C forgery on the honest base root) or there exists an explicit layer l < d where forgedRoot l != honestRoot l authenticates against the honest parent root honestRoot (l+1) (direct XMSS/WOTS+C forgery at layer l); (2) General d-layer hybrid summation & uniform linear bound: P_forge <= nFORS + sum_{l < d} nXMSS l <= nFORS + d * nMax, establishing linear O(d) QROM reduction tightness instead of exponential 2^d classical rewinding blowup (d * nMax < 2^d * nMax for all d >= 0, nMax > 0); (3) Concrete multi-layer instantiations covering leanSPHINCS (d = 4, 7, 8) and SPHINCS- C13 (d = 1, 2, 4): at |Y| = 2^128, q <= 2^40 gives >= 41 bits security margin, and at |Y| = 2^256, q <= 2^64 gives >= 121 bits.",
+  "novelty": "Provides a compact, rewinding-free Lean 4 proof uniting deterministic top-down d-layer hypertree divergence extraction with linear hybrid telescoping P_forge <= nFORS + d * nMax and concrete security margins for all d <= 8 leanSPHINCS / SPHINCS- parameters under the 32 KB canonical kernel limit.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/397f39155d0c233cf7875c92551cac9e5e94d374/blueprints/qrom-hash-signatures.blueprint.json",
+      "relationship": "Blueprint DAG defining node W3C.HypertreeQromHybridReduction composing FORS+C and d-layer XMSS/WOTS+C bounds linearly."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/160",
+      "relationship": "Merged W3C.ForsPlusCMultiTargetBound providing the base FORS+C bound bounded here as nFORS."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/175",
+      "relationship": "Open W3C.MerkleSubtreeExtractorQrom providing single-tree XMSS/WOTS+C per-layer extraction bounded here as nXMSS."
+    }
+  ],
+  "research_direction": "W3-C node W3C.HypertreeQromHybridReduction: rewinding-free d-layer hypertree extractor and linear O(d) QROM hybrid bound",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/397f39155d0c233cf7875c92551cac9e5e94d374/blueprints/qrom-hash-signatures.blueprint.json",
+        "title": "qrom-hash-signatures.blueprint.json",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Specifies W3C.HypertreeQromHybridReduction linear hybrid composition across d hypertree layers.",
+        "priority_evidence": "Pinned upstream Policy v7 blueprint."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/160",
+        "title": "W3C.ForsPlusCMultiTargetBound",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Merged FORS+C multi-target QROM bound feeding the base layer of the hypertree hybrid reduction.",
+        "priority_evidence": "Merged on MuncleUscles/pq-evm-blueprints research branch."
+      }
+    ],
+    "discovery_basis": "Checked pq-evm-blueprints open PRs and merged research/submissions/ to confirm W3C.HypertreeQromHybridReduction has zero open PRs and zero merged submissions."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/w3c-hypertree-qrom-hybrid-reduction.json",
+    "reproduce": "pnp check research/submissions/w3c-hypertree-qrom-hybrid-reduction.json --lean"
+  },
+  "dependencies": [],
+  "attribution": {
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xf3C292732BDcb60C83aFf4624aF65d1e89C42696",
+    "contributions": "Self-contained formalization of d-layer hypertree divergence extraction, linear hybrid telescoping, non-rewinding separation, and concrete 128/256-bit security margins."
+  },
+  "limitations": "Per-layer QROM failure bounds nFORS and nXMSS are taken as compositional Nat parameters rather than importing QuantumFoundations matrix unitaries directly, keeping the bundle self-contained and compact under the 32 KB canonical export budget."
+}
