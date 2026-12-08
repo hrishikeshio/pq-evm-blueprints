@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "W3C.OneWayToHidingBridge: semi-classical O2H punctured oracle bridge over QuantumFoundations",
+  "claim": "Closes W3C.OneWayToHidingBridge (qrom-hash-signatures.blueprint.json) in Lean 4.36.0 + QuantumFoundations (5ecbeec2) via Wave3.Qrom.semiclassical_o2h_bound. Over Vec X Y W = (X x Y x W) -> C, oracleStep H from Quantum.oracleEquiv H, projections projS S / projComp S, isometric maps IsIsom U (unitaries proved in isIsom_of_unitary), runO, runPunc, and pFind: for H, G agreeing outside S: (1) l2Norm (runO H - runPunc G S) <= sqrt(q * pFind); (2) l2Norm (runO H - runO G) <= 2 * sqrt(q * pFind); (3) for normSqSum psi0 <= 1, |eventProb E (runO H) - eventProb E (runO G)| <= 4 * sqrt(q * pFind).",
+  "novelty": "No open or merged PR on pq-evm-blueprints formalizes semi-classical O2H or targets W3C.OneWayToHidingBridge (checked 2026-12-06).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/main/blueprints/qrom-hash-signatures.blueprint.json",
+      "relationship": "Defines Challenge III blueprint node W3C.OneWayToHidingBridge and theorem Wave3.Qrom.semiclassical_o2h_bound."
+    },
+    {
+      "reference": "https://eprint.iacr.org/2018/904",
+      "relationship": "Ambainis, Hamburg, Unruh (CRYPTO 2019), Quantum Security Proofs Using Semi-classical Oracles."
+    },
+    {
+      "reference": "https://github.com/lean-crypto-foundations/QuantumFoundations/tree/5ecbeec205ce3e9e4a5b7cb900c181884856ba19",
+      "relationship": "Pinned QuantumFoundations library supplying Quantum.oracleEquiv used in oracleStep."
+    }
+  ],
+  "research_direction": "W3C.OneWayToHidingBridge: semi-classical O2H punctured oracle bridge (Challenge III-A/B)",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/main/blueprints/qrom-hash-signatures.blueprint.json",
+        "title": "qrom-hash-signatures blueprint (W3C.OneWayToHidingBridge)",
+        "authors": [
+          "pq-evm-blueprints maintainers"
+        ],
+        "relationship": "Defines the target theorem Wave3.Qrom.semiclassical_o2h_bound.",
+        "priority_evidence": "Published in MuncleUscles/pq-evm-blueprints main before this submission."
+      },
+      {
+        "reference": "https://eprint.iacr.org/2018/904",
+        "title": "Quantum Security Proofs Using Semi-classical Oracles",
+        "authors": [
+          "Andris Ambainis",
+          "Mike Hamburg",
+          "Dominique Unruh"
+        ],
+        "relationship": "Standard mathematical proof of the semi-classical O2H lemma formalized here.",
+        "priority_evidence": "CRYPTO 2019 / IACR ePrint 2018/904."
+      }
+    ],
+    "discovery_basis": "Inspected blueprints/qrom-hash-signatures.blueprint.json, all open and merged PRs on MuncleUscles/pq-evm-blueprints, and Quantum.oracleEquiv usage in pr-124."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/w3c-one-way-to-hiding-bridge.json",
+    "reproduce": "Run pnp check research/submissions/w3c-one-way-to-hiding-bridge.json and hosted pnp preflight PR_NUMBER --wait (Lean 4.36.0, Policy v7, 6 checkers, QuantumFoundations 5ecbeec2)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xf3C292732BDcb60C83aFf4624aF65d1e89C42696",
+    "contributions": "Designed the formalization, L^2 Cauchy-Schwarz/triangle inequality proofs, semi-classical induction, and distinguishing-advantage bound with AI coding agent assistance."
+  },
+  "limitations": "Formalizes deterministic fixed-set puncturing S : Finset X and pure-state unitary/isometric adversaries over finite X, Y, W using Quantum.oracleEquiv. Does not model randomized/distribution-drawn puncturing sets S (where E[pFind] is bounded over a challenge distribution) or compose directly with compressed-oracle extraction into XMSS/hypertree EUF-CMA (downstream nodes W3C.MerkleSubtreeExtractorQrom and W3C.HypertreeQromHybridReduction). Note isIsom_of_unitary is proved separately in the same file."
+}
