@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "W3C.WotsPlusCChainInversionBound: compressed-oracle WOTS+C chain-inversion extraction and 8q^2/|Y| bound",
+  "claim": "Closes Wave 3 Blueprint node W3C.WotsPlusCChainInversionBound (blueprints/qrom-hash-signatures.blueprint.json) in Lean 4.36.0 + Mathlib (fc4f59e5) by proving theorem Wave3.Qrom.wotsPlusC_chain_inversion_bound on top of credited dependency pr-112-f831e19b36f7-7a20668f56c1 (W3C.ZhandryMultiTargetSearchBound). Setting: finite input space X, finite abelian group Y, finite workspace W, compressed-oracle state run U a q for any norm-non-increasing quantum adversary U (Adv U), target-sum WOTS+C codewords ValidWord w v T c (Fin v -> Fin w summing to T), tweak-respecting chain addressing addr : Fin v -> Nat -> Y -> X, and honest chain evaluations hon : Fin v -> Nat -> Y. WotsForgery w v T c1 addr hon D holds when D records a full verification walk from some forg i at (c2 i).val up to hon i (w - 1) for a distinct valid codeword c2 != c1. The theorem proves five clauses: (1) Universal target-sum incomparability: for all w, v, T and distinct ValidWord codewords c1, c2, some coordinate i satisfies (c2 i).val < (c1 i).val. (2) Deterministic compressed-oracle extraction: any D satisfying WotsForgery against a valid c1 records a mapping D (addr i s u) = some (hon i (s + 1)) that is either a one-step preimage strictly prior to the signed digit (s + 1 = (c1 i).val) or a second preimage u != hon i s at (c1 i).val <= s with s + 1 < w. (3) Quantum query bound: when addr is tweak-injective (TweakInj addr), each oracle input x admits at most one target digest (card <= 1), so applying pr-112's Contribution.result (.2.1) yields mass (WotsForgery w v T c1 addr hon) (run U a q) <= 8 * q^2 / |Y|. (4) Explicit non-vacuity witnesses for all three Ethereum WOTS+C parameter sets: leanXMSS (4, 58, 106), EthLib leanSPHINCS (4, 64, 128), and SPHINCS- C13 (8, 43, 151). (5) Concrete 256-bit QROM bound: for |Y| = 2^256 and q <= 2^60, 8 * q^2 / 2^256 <= 2^-128. Axioms: propext, Classical.choice, Quot.sound.",
+  "novelty": "No open or merged PR on MuncleUscles/pq-evm-blueprints targets W3C.WotsPlusCChainInversionBound or links WOTS+C target-sum incomparability to Zhandry compressed-oracle mass bounds. Checked on 2026-12-06 across all open and merged PRs on pq-evm-blueprints: pr-112 (credited, imported here) proves the generic per-input k-target compressed-oracle mass bound 8 * q^2 * k / |Y| with abstract T; pr-124 proves ket-step recording invariance; pr-129 proves classical EthLib WOTS+C loop correctness for leanXMSS/leanSPHINCS; pr-133/pr-25/pr-61/pr-128 concern ADRS bit-packing. This formalization bridges target-sum WOTS+C incomparability and chain-walk splitting to pr-112's compressed-oracle recording theorem, proving both deterministic extraction from D and the 8 * q^2 / |Y| bound across arbitrary (w, v, T) together with non-vacuity witnesses for (4, 58, 106), (4, 64, 128), and (8, 43, 151).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/main/blueprints/qrom-hash-signatures.blueprint.json",
+      "relationship": "Defines Challenge III blueprint node W3C.WotsPlusCChainInversionBound and its target profiles (4, 58, 106), (4, 64, 128), and (8, 43, 151)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/112",
+      "relationship": "Credited dependency (pr-112-f831e19b36f7-7a20668f56c1): provides DB, Reg, Adv, mass, run, HasPre, and theorem Contribution.result used in clause 3."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/212d502f4cdecf59985e427a7c31e5a623be5416/EthLib/Cryptography/Proofs/Xmss/Encoding.lean",
+      "relationship": "Upstream classical ROM encoding incomparability for leanXMSS (4, 58, 106) and leanSPHINCS (4, 64, 128)."
+    },
+    {
+      "reference": "https://github.com/nconsigny/SPHINCs-/blob/213a5539ddffb3d1678d15ac9fed3e0299237931/docs/SECURITY-ANALYSIS.md",
+      "relationship": "Upstream SPHINCS- specification defining the C13 WOTS+C parameter set (w=8, v=43, T=151)."
+    }
+  ],
+  "research_direction": "W3C.WotsPlusCChainInversionBound: QROM single-key WOTS+C chain-inversion bound (Challenge III-A/B)",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/main/blueprints/qrom-hash-signatures.blueprint.json",
+        "title": "qrom-hash-signatures blueprint (W3C.WotsPlusCChainInversionBound)",
+        "authors": [
+          "pq-evm-blueprints maintainers"
+        ],
+        "relationship": "Defines the blueprint node contract and parameter profiles.",
+        "priority_evidence": "Published in MuncleUscles/pq-evm-blueprints main before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/112",
+        "title": "W3C.ZhandryMultiTargetSearchBound (pr-112)",
+        "authors": [
+          "pq-evm-blueprints contributors"
+        ],
+        "relationship": "Credited dependency providing compressed-oracle state and multi-target search bound.",
+        "priority_evidence": "Merged and credited on pq-evm-blueprints research branch prior to this submission."
+      }
+    ],
+    "discovery_basis": "Inspected blueprints/qrom-hash-signatures.blueprint.json, all open and merged PRs on MuncleUscles/pq-evm-blueprints, and the Lean artifact of credited pr-112-f831e19b36f7-7a20668f56c1."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/w3c-wots-plus-c-chain-inversion-bound.json",
+    "reproduce": "Run pnp check research/submissions/w3c-wots-plus-c-chain-inversion-bound.json and hosted pnp preflight PR_NUMBER --wait (Lean 4.36.0, Policy v7, 6 checkers, importing pr-112-f831e19b36f7-7a20668f56c1)."
+  },
+  "dependencies": [
+    {
+      "id": "pr-112-f831e19b36f7-7a20668f56c1",
+      "use": "Imports DB, Reg, Adv, mass, run, HasPre, and applies clause 2 of Contribution.result with per-input target Finset wotsTargets (cardinality <= 1 under TweakInj addr) to bound mass (WotsForgery w v T c1 addr hon) (run U a q) <= 8 * q^2 / |Y|.",
+      "importance": "Supplies the entire quantum amplitude / compressed-oracle recording bound that turns combinatorial chain extraction into the 8 * q^2 / |Y| QROM security bound."
+    }
+  ],
+  "attribution": {
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xf3C292732BDcb60C83aFf4624aF65d1e89C42696",
+    "contributions": "Designed the theorem statement, WOTS+C chain-recording extraction, tweak-injective target bound, non-vacuity construction, and submission with AI coding agent assistance."
+  },
+  "limitations": "Models single-key WOTS+C chain verification against a Zhandry compressed-oracle database D with abstract tweak-injective addressing addr : Fin v -> Nat -> Y -> X and a single signed codeword c1. Does not transcribe EthLib's concrete Keccak-256 ADRS bit-packing (W3C.TweakableHashDomainSep), does not prove indistinguishability between the compressed oracle and a standard random oracle or final output extraction (inherited from pr-112), and does not compose into XMSS Merkle authentication or hypertree EUF-CMA (downstream nodes W3C.MerkleSubtreeExtractorQrom and W3C.HypertreeQromHybridReduction). The 2^-128 threshold in clause 5 holds for q <= 2^60 oracle queries at |Y| = 2^256 (classical/quantum query bound of the compressed-oracle recording event only)."
+}
