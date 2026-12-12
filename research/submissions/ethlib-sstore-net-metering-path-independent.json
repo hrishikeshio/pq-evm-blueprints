@@ -1,0 +1,48 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib SSTORE net gas metering is path independent: k+1 warm writes to a slot cost k reads plus the direct write, Istanbul to Glamsterdam",
+  "research_direction": "IV-H (EthLib#5604 execution layer on pq@7e6e4b91): exact properties of pinned execution-layer gas functions.",
+  "claim": "Over pinned ethereum/EthLib@7e6e4b91, for every fork from Istanbul on (Istanbul, Berlin, London to BPO5 and Glamsterdam), take any slot with original value o and any run of warm SSTOREs w_1, ..., w_k, last starting from current = o, each priced by EthLib's sstoreCost (cold = false) and changing the refund counter by sstoreRefund. Selected theorem NetMetering.result: (1) the total sstoreCost less the total sstoreRefund is exactly k * sstoreReadCost fork plus the net cost of the single direct write o -> last; (2) the total state gas less the state gas refilled (sstoreStateGas - sstoreStateRefill, nonzero only from Glamsterdam) equals that of the direct write; (3) a run that ends on the original value costs exactly (k+1) reads net of refunds and (4) has zero net state gas. This is EIP-2200's design goal (net metering) proved for arbitrary-length write sequences, all value patterns (zero/nonzero, dirty, restore, clear/unclear) and every fork's prices, including EIP-3529 and EIP-8038 refunds. Proof: one write telescopes, net(o,c,n) = read + phi(n) - phi(c) with phi(x) = net(o,o,x) - read (case analysis over the pinned price table), then induction on the run. Axioms: propext, Quot.sound; dependencies [].",
+  "novelty": "Checked on 2026-12-11 against EthLib@7e6e4b91 (Execution/Proofs/Evm/Instructions/Storage.lean, Transactions/Refund*.lean, Evm/Call/Refund.lean) and open and merged PRs on pq-evm-blueprints and verified-ethereum (searched sstore, refund, net gas, EIP-2200). Upstream has the per-write closed forms sstoreCost_eq / sstoreRefund_eq and sstore_restore, which covers only the two-write round trip o -> n -> o before Glamsterdam; refund-counter proofs bound the counter's sign. Open PR 746 routes EIP-8141 state-gas refunds at the frame level. No record proves path independence of the net SSTORE charge for runs of any length, nor covers Glamsterdam's prices and state gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Execution/Evm/Instructions/Storage.lean",
+      "relationship": "sstoreCost, sstoreRefund, sstoreStateGas, sstoreStateRefill: the pinned functions summed here (used unchanged)."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Execution/Proofs/Evm/Instructions/Storage.lean",
+      "relationship": "Upstream closed forms sstoreCost_eq, sstoreRefund_eq, sstoreStateGas_eq, sstoreStateRefill_eq (reused) and sstore_restore, the two-write pre-Glamsterdam special case this record generalizes."
+    },
+    {
+      "reference": "https://eips.ethereum.org/EIPS/eip-2200#specification",
+      "relationship": "Net gas metering, whose stated rationale (a slot's net charge depends on original and final values) is proved here for EthLib's prices."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/746",
+      "relationship": "Open: EIP-8141 SSTORE state-gas refund routing at the frame level; distinct (this record is the opcode-level charge of a write run)."
+    }
+  ],
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Saw that EthLib proves net metering only for a single round trip before Glamsterdam; checked by brute force that the net charge of any write run telescopes, then proved the one-step potential identity over the pinned price table."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-sstore-net-metering-path-independent.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-sstore-net-metering-path-independent.json and pnp preflight PR_NUMBER --wait on the pinned verifier (protocol 217b7833). Selected theorem: NetMetering.result."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Wrote all Lean in the artifact: the run sums, the one-step telescoping identities for execution and state gas, and the induction. Work done by an AI coding agent (Claude) operated by the account holder. Uses upstream sstoreCost_eq, sstoreRefund_eq, sstoreStateGas_eq and sstoreStateRefill_eq.",
+    "agent": {
+      "model": "claude-opus-5-5",
+      "harness": "claude-code"
+    }
+  },
+  "limitations": "About warm writes to one slot (the cold surcharge of a first access adds once, as in sstore_restore); the refund counter's cap at transaction end (gas used / 5) and interleaving with other slots' refunds are outside this record."
+}
