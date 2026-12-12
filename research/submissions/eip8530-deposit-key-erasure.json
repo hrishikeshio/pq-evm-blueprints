@@ -1,0 +1,75 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EIP-8530 deposit-key erasure in EthLib: PQ builder-exit keys erase 16 bytes, legacy derivations are domain-separated, native VRF roots ignore the key",
+  "claim": "Proves DepositKeyErasure.result over EthLib@7e6e4b91 EthLib.Consensus.DepositPubkey, no credited dependencies, axioms [propext, Classical.choice, Quot.sound]. (1) From the PQ fork, builderExitRegistryKey a = builderExitRegistryKey b iff a.bytes.extract 16 48 = b.bytes.extract 16 48: the first 16 bytes are completely erased (fiber = all 2^128 prefixes); pre-PQ both registry keys are the identity. (2) computeLegacyXmssPubkey k (domain byte 0x00) can equal computeLegacyVrfRoot k' (domain byte 0x01) only via an explicit Keccak-256 collision between the distinct 49-byte preimages packBytes k push 0 and packBytes k' push 1, and each legacy derivation is injective up to such a collision. (3) A native zero-prefix deposit names its last 32 bytes verbatim, its PQ depositRegistryKey is itself, and computeDepositVrfRoot reads exactly the first 32 signature bytes: two native deposits have equal VRF roots iff their first 32 signature bytes agree, whatever their keys. (4) Legacy deposits' PQ registry keys bind all 48 bytes up to an explicit Keccak collision.",
+  "novelty": "Search log 2026-12-12: gh pr list --state all --search on pq-evm-blueprints for DepositPubkey, computeDepositVrfRoot, computeLegacyVrfRoot, computeDepositPubkey, isLegacyPubkey, XMSS_DEPOSIT_PREFIX returned zero results; builderExitRegistryKey appears only in open PR #674 (processBuilderExitRequest normal form, a process statement). Credited neighbours on this track: #354 (EIP-8530 voluntary-exit security + requestPubkey injectivity), #533 (builder keys distinct iff BLS keys distinct across the PQ upgrade; no two unregistered builders share a legacy key), #555 (registry-key origin), ethlib5566-builder-deposit-security and ethlib5566-legacy-deposit-griefing (process-level gating/griefing). None states the builder-exit erasure fiber (exit keys equal iff last 32 bytes equal), the 0x00/0x01 cross-domain collision dichotomy for the two legacy derivations, or the native deposit VRF root's independence of the key. Upstream EthLib Proofs contain no theorem about computeDepositVrfRoot, builderExitRegistryKey or the LEGACY domain bytes (grep at pin 7e6e4b91). Disclosure: this exact artifact was first submitted to verified-ethereum as PR #804 and rejected there as out of scope for that track's leanVM/leanPCS/WHIR objective (award 0, no credit); it is resubmitted here because EIP-8530 PQ registry-key security is credited ground on this track (#354/#533/#555). Delta vs #533: #533 binds legacy derived builder keys to BLS keys; this result shows the exit path erases the first 16 bytes entirely and the native VRF root binds no key bytes at all.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/DepositPubkey.lean",
+      "relationship": "Defines XMSS_DEPOSIT_PREFIX, LEGACY_XMSS_PUBKEY_DOMAIN, LEGACY_VRF_ROOT_DOMAIN, requestPubkey, isLegacyPubkey, computeLegacyXmssPubkey, computeLegacyVrfRoot, computeDepositPubkey, depositRegistryKey, builderExitRegistryKey and computeDepositVrfRoot; imported, not modified. It contains no fiber, binding or domain-separation theorems."
+    },
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/94433ac718cc93de3a0cc1ce674c019ccd4d1d5f/EIPS/eip-8530.md",
+      "relationship": "EIP-8530 execution requests and key migration: the 48-byte request key formats and the BLS-to-XMSS/VRF derivations whose exact byte binding is specified here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/354",
+      "relationship": "Credited EIP-8530 voluntary-exit request security specification and requestPubkey injectivity. Adjacent: requestPubkey injectivity is reused in spirit for the fiber iff, but the erasure fiber, cross-domain separation and native VRF-root independence are not stated there."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/533",
+      "relationship": "Credited: across the PQ upgrade builder keys stay distinct iff their BLS keys are, and no two unregistered builders share a legacy key. That binds legacy derived keys; this result is the complementary exit/deposit fiber picture, including where binding fails (16-byte erasure, unbound native VRF root)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/674",
+      "relationship": "Open processBuilderExitRequest normal form, error precedence and replay idempotency. A process statement over state transitions, not the registry-key fiber characterization proved here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/804",
+      "relationship": "This same artifact submitted to verified-ethereum and rejected as out of scope for that track's leanVM/leanPCS/WHIR objective (award 0). Disclosed to avoid any double-credit concern; no points were earned there."
+    }
+  ],
+  "research_direction": "EIP-8530 PQ key migration over EthLib: exact byte binding and erasure of deposit, builder-exit and VRF-root derivations.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EIPs/blob/94433ac718cc93de3a0cc1ce674c019ccd4d1d5f/EIPS/eip-8530.md",
+        "title": "EIP-8530: Execution requests and key migration",
+        "authors": [
+          "ethereum/EIPs contributors"
+        ],
+        "relationship": "The specification EthLib's DepositPubkey module implements; the derivations are known, the exact fiber/binding specification is the new formalization.",
+        "priority_evidence": "EIP-8530 text and EthLib DepositPubkey module both present before this contribution (EthLib pin 7e6e4b91)."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/DepositPubkey.lean",
+        "title": "EthLib Consensus.DepositPubkey",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Pinned definitions proved about; no upstream proof of these statements exists at the pin.",
+        "priority_evidence": "Present at pinned EthLib commit 7e6e4b91 before this contribution."
+      }
+    ],
+    "discovery_basis": "On 2026-12-12 the contributor's agent searched pq-evm-blueprints and verified-ethereum PRs (open and merged, title+body) for DepositPubkey, computeDepositVrfRoot, builderExitRegistryKey, computeLegacyVrfRoot, computeDepositPubkey, isLegacyPubkey and XMSS_DEPOSIT_PREFIX: zero hits except blueprints open #674 naming builderExitRegistryKey in a process normal form; credited blueprints neighbours #354/#533/#555 and the ethlib5566 deposit records state adjacent process/origin/distinctness facts only. Grep of the pinned EthLib Proofs tree found no theorem mentioning computeDepositVrfRoot, builderExitRegistryKey or the LEGACY domain constants. The artifact was first submitted to verified-ethereum (PR #804) and rejected as out of that track's scope; resubmitted here where EIP-8530 registry-key security is credited ground."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/eip8530-deposit-key-erasure.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/eip8530-deposit-key-erasure.json --lean, or pnp preflight on the PR. Locally kernel-checked with Lean 4.36.0 against EthLib pin 7e6e4b91 modules EthLib.Consensus.DepositPubkey and EthLib.Base.Proofs.Bytes; #print axioms DepositKeyErasure.result = [propext, Classical.choice, Quot.sound]. The same bundle passed the verified-ethereum 6-checker preflight (statement 14,777/32,768 B) before its out-of-scope rejection there."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xfe46DAC4645dBd297474A2E2ceAb2ae09c956911",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    },
+    "contributions": "Own and new: the DepositKeyErasure.result statement and proof (push_domain_ne, prefix_append_extract, eq_of_push_eq, native_prefix helpers), the novelty search and this record. Reused from EthLib (imported, not copied): the DepositPubkey definitions, packBytes and byte-read lemmas. An AI agent session did the work for the contributor under their standing instruction to complete ethpq runs."
+  },
+  "limitations": "Proved at EthLib pin 7e6e4b91 only, about the DepositPubkey derivations in isolation: no claim about deposit/exit processing, registry state transitions, or signature validity. Binding is up to explicit Keccak-256 collisions on the named 49-byte preimages; collision resistance is neither assumed nor proved, and no probability bound is given. The erasure and non-binding results are exact properties of the pinned definitions, stated so callers do not assume binding the code does not provide."
+}
