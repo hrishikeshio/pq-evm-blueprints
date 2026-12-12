@@ -1,0 +1,58 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "PeerDAS custody union across a node-ID interval is the endpoint assignment plus the skipped hits",
+  "claim": "In pinned EthLib, choose the same positive custody count k below the all-groups shortcut and assume every scan starting at base+i for 0 <= i <= d succeeds, each with its own fuel. The union of the assigned groups is exactly the final scan's groups union the first-hash groups at offsets 0 through d-1. Hence at most k+d distinct groups are covered. A supporting theorem traces every group lost under an arbitrary shift to a skipped ID, bounds each side of the symmetric difference by the shift, and applies when only the two endpoint searches succeed.",
+  "novelty": "The coupled native scans track a subset of their accumulators until one reaches the count. This gives first-hit provenance for every differing group from the start-ID shift alone. The interval equality uses each skipped ID as its own successful starting scan for the reverse inclusion. It gives coverage directly from the native scan and input interval, without assuming or measuring the resulting pairwise overlaps.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/763",
+      "relationship": "Characterizes the native scan by a resumable first-hit trace. The present result determines the set union across distinct scan starts."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/766",
+      "relationship": "Characterizes success for one start. The present result accepts independent successful fuel choices and bounds their aggregate coverage."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/931",
+      "relationship": "Computes column redundancy from the overlap of two given group assignments. The present result derives overlap and interval coverage directly from node ID offsets."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/209",
+      "relationship": "Uses the size of a scheduler's union as an input. The present result establishes a native group-union identity for a deterministic class of assignments."
+    }
+  ],
+  "research_direction": "Challenge IV-C, deterministic PeerDAS custody coverage and correlated assignments",
+  "provenance": {
+    "mode": "integration",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/DataAvailability/Custody.lean",
+        "title": "Native EthLib custody scan",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Uses the pinned SHA-256 group selector, increment modulo 2^256, and native early stopping and sorting.",
+        "priority_evidence": "Pinned implementation precedes this contribution."
+      }
+    ],
+    "discovery_basis": "Compared the EthLib upstream custody proofs and live ETHPQ work on fuel, first-hit traces, shared columns, and correlated sampling. The interval result concerns shifts of the starting ID, including wraparound."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/peerdas-custody-interval.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/peerdas-custody-interval.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x0B4d6f57eAf94ACB77d338839Ff9E8023E226471",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "Codex developed and checked the paired-scan coupling, hash-prefix provenance result, and exact interval-union theorem over pinned EthLib."
+  },
+  "limitations": "Conditions on successful calls at the requested count. The cap is on distinct custody groups for an interval of numeric node IDs. It leaves assignment success probabilities, network topology and data reconstruction outside scope."
+}
