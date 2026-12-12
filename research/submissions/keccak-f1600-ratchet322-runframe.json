@@ -1,0 +1,74 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Keccak-f[1600] frontier kernel of pq-ratchets PR 322 (16,196 B) in EthLib runFrame: halts after exactly 22,437 gas with 800 bytes out",
+  "research_direction": "Grand Challenge 3: EthLib runFrame refinement of EVM bytecode; exact runFrame gas of the pq-ratchets keccak-f1600-24r-evm frontier kernel",
+  "claim": "Over pinned EthLib@7e6e4b91 (Fusaka), Kf.keccak_exec: for every frame e with code PKz (the 16,196-byte runtime of pq-ratchets PR 322, keccak-f1600-24r-evm at 22,437 gas, byte for byte; stated through a compressed encoding expanded by lzd, proved equal to the raw bytes PK by decide +kernel), its valid jump destinations, pc 0, empty stack, memory of size 0, running, no error, exactly 800 bytes of call data and at least 22,437 gas, and every message runner, runFrame (step .fusaka) returns .ok ef with ef.running = false, ef.error = none, 22437 + ef.gas = e.gas and ef.output.size = 800. The kernel is straight-line (no JUMP or JUMPI), so this holds for every 800-byte input. This is the successor of PR 650, which proved the same statement for the PR 241 kernel at 22,861 gas; the abstract interpreter (terms over the call data, a 0/1 class, unknown words; memory size), its one-step soundness theorem against EthLib's step for PUSH0-PUSH32, DUP, SWAP, POP, JUMPDEST, ADD, MUL, SUB, LT, GT, EQ, AND, OR, XOR, SHL, SHR, NOT, CALLDATASIZE (the constant 800), CALLDATALOAD, MLOAD, MSTORE and MSTORE8 at any constant offset (with EthLib's memory growth and cost), KECCAK256 at any constant range, JUMPI, RETURN of any constant in-memory range and REVERT, and its run theorem are PR 650's unchanged. New here are the program constant and the run (7,296 steps), decided by decide +kernel in 146 segments of at most 50 steps joined by AL.trans. Axioms: propext, Classical.choice, Quot.sound.",
+  "novelty": "Checked on 2026-12-12 against pq-evm-blueprints (searches for 22437, \"22,437\" and \"22 437\", and the recent PR list): no record runs the PR 322 kernel in EthLib. The closest is PR 650 (PowerVANO, credited), the same statement for the predecessor PR 241 kernel at 22,861 gas; PR 322 lowered the frontier to 22,437 gas with alternating row layouts and no runFrame record followed it. The kernel uses 582 XOR, 315 MUL, 120 NOT, 538 MLOAD and 925 MSTORE and addresses its scratch memory through CALLDATASIZE, all inside the opcode vocabulary PR 650's interpreter already proves sound, so the successor run decides the same way in about 10 s.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints#650 (PowerVANO)",
+      "relationship": "The predecessor record: same statement for the pq-ratchets PR 241 kernel (22,861 gas). This bundle reuses its abstract interpreter, one-step and run soundness proofs, and lzd program encoding unchanged; the program constant and segment states are regenerated for the PR 322 bytecode. Not a dependency: the bundle is self-contained over pr-214, and states a result for a different kernel."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints#214 (pr-214-20e57052bed2-8cef7b3043cb) and #198 (pr-198-5c038792450e-5d826af51e0a), acastellana",
+      "relationship": "Used unchanged, through PR 650: Pg, adv, adv_of, dec1, decP/decD/decS, runE, runE_succ, runE_add, runE_frame and leadFrame (214); the step lemmas popL, chL, puL, adL, cgmL, binL, unL, pushL, dupL, swapL, popSL, jdL, cdsL, cdlL, jumpi0L, jumpi1L (198)."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets#322, target keccak-f1600-24r-evm",
+      "relationship": "The bytecode PK, byte for byte (artifact keccak-f1600-reverse-chi.json), and its ratchet score of 22,437 gas, which this theorem shows is the exact EthLib runFrame gas on every 800-byte input."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets#241 (Lord-Bogdanoff)",
+      "relationship": "The predecessor kernel PR 322 started from (22,861 gas), whose runFrame statement is PR 650."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Execution/Evm/Interpreter.lean",
+      "relationship": "step, stepWith and runFrame (through PR 214's runE_frame); Instructions/MemoryData.lean mloadStep, mstoreStep and Machine/Memory.lean extendMemory, memoryExtend, memoryReadBytes used by the memory abstraction."
+    }
+  ],
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/650",
+        "title": "Keccak-f[1600] frontier kernel of pq-ratchets PR 241 in EthLib runFrame",
+        "authors": [
+          "PowerVANO"
+        ],
+        "relationship": "The interpreter, soundness proofs and encoding this bundle reuses unchanged for the successor kernel.",
+        "priority_evidence": "Public merged research pull request, credited."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/322",
+        "title": "Keccak-f[1600] in 22,437 gas with alternating row layouts",
+        "authors": [
+          "Edgars",
+          "Codex"
+        ],
+        "relationship": "The kernel bytecode and its 22,437-gas ratchet score.",
+        "priority_evidence": "Public merged research pull request, credited."
+      }
+    ],
+    "discovery_basis": "Listed the opcodes of the current keccak-f1600-24r-evm frontier artifact (PR 322), found it straight-line with all memory offsets constant once CALLDATASIZE is fixed at the 800-byte ABI and every opcode inside PR 650's proven vocabulary, reproduced PR 650's 22,861-gas anchor and the PR 322 kernel's 22,437 gas exactly with a concrete tracer, then regenerated the program constant and segment states for PR 650's interpreter."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/keccak-f1600-ratchet322-runframe.json",
+    "reproduce": "pnp check research/submissions/keccak-f1600-ratchet322-runframe.json --lean on the pinned Policy v7 verifier. Selected theorem: Kf.result (= keccak_exec, with PR 214's leadFrame in its proof term). The run segments v0..v145 are decide +kernel (at most 50 interpreter steps each)."
+  },
+  "dependencies": [
+    {
+      "id": "pr-214-20e57052bed2-8cef7b3043cb",
+      "use": "keccak_exec turns the arun run into runFrame with PR 214's runE_frame; every step of astep_sound advances EthLib's step through PR 214's adv_of and dec1/decP/decD/decS and PR 198's step lemmas (below PR 214). The selected theorem carries leadFrame.",
+      "importance": "It is the bridge from single EthLib steps to runFrame and the source of the per-opcode step lemmas; without it each opcode step and the runFrame induction would have to be redone."
+    }
+  ],
+  "attribution": {
+    "wallet": "0xD8fe1BcaD49d6417810be5ADaf0d100b1880cb09",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Regenerated the program constant (raw and lzd-compressed) and the 146 segment states for the PR 322 kernel and stated and proved its exact runFrame gas, reusing PR 650's abstract interpreter and soundness proofs unchanged. The kernel is the PR 322 authors'; the interpreter is PowerVANO's (PR 650, extending PR 648)."
+  },
+  "limitations": "The theorem fixes the gas, the halting mode and the length of the output, not its bytes: it does not prove that the 800 bytes are Keccak-f[1600] of the input lanes; the interpreter forgets memory contents. It assumes exactly 800 bytes of call data (the kernel's ABI; with another size its scratch memory moves and its gas changes), a fresh frame with memory size 0, and Fusaka only, as in PR 214's runE_frame."
+}
