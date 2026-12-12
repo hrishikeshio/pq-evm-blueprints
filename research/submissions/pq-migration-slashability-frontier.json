@@ -1,0 +1,36 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "PQ migration: the exact double-vote eligibility cutoff and first consolidation blocker",
+  "claim": "For every successful EthLib upgradeToPq and epoch t at or after the fork, let L be fork epoch plus the unregistered withdrawal delay and missing mean absent from validatorPqData. Balances, per-index effective balances and the pending consolidation list survive. An exit epoch changes iff missing and later than the fork. For distinct attestation data with equal target epoch, post double-vote and validator slashability hold iff previously slashable and either registered or t < L. For any index list, active effective weight is conserved iff no missing old active member has positive weight; slashable weight is conserved iff t < L or no missing old slashable member has positive weight. The consolidation source-ready prefix changes iff the first old blocker exists, is in bounds and missing, and t >= L.",
+  "novelty": "The same cutoff removes slashability and can release a blocked queue even though migration copies the queue. The first blocker, not the set of all unregistered sources, decides prefix equality. Active weight can already be lost before this cutoff.",
+  "prior_art": [
+    {
+      "reference": "EthLib Consensus.Proofs.Transition.UpgradePq and Transition.Requests",
+      "relationship": "Uses upgradeToPq_ok_iff and computeValidators_ok. The source guard follows passPendingConsolidations lines 228-235."
+    },
+    {
+      "reference": "pq-evm-blueprints #817",
+      "relationship": "Immediate unregistered exits motivate the comparison; this result separates slashable weight from active weight and tests queue readiness."
+    }
+  ],
+  "research_direction": "Consensus accountability at PQ key migration",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Derived by comparing the pinned withdrawal cap to both epoch guards. Checked the supplied track digest and pinned EthLib excerpts, not global priority."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/pq-migration-slashability-frontier.json",
+    "reproduce": "Check Main.boundary with the policy v7 Lean 4.36 verifier."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2",
+    "contributions": "AI-assisted theorem design and Lean proof.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Snapshot predicates only, not signature validity, evidence inclusion, later transitions or successful transfers. Invalid source indices block the readiness scan."
+}
