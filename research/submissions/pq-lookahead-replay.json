@@ -1,0 +1,79 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "After one successful EthLib proposer lookahead step every replay succeeds; k replays read the old lookahead, then the same last-epoch proposers (formal)",
+  "claim": "EthLib's processProposerLookahead (EIP-7917) moves the lookahead of proposers back by one epoch and appends the proposers of epoch e + MIN_SEED_LOOKAHEAD + 1, drawn on the state. Upstream proves what one step does (processProposerLookahead_spec), that it succeeds under bounds (processProposerLookahead_ok) and that it moves only the lookahead (frame_processProposerLookahead); it proves nothing about the step applied to its own output. Theorem PqLookaheadReplay.replay, at a PQ state (pq : .pq <= fork, fulu : .fusaka <= fork, with SLOTS_PER_EPOCH > 0), for every state whose step succeeds: write L = (MIN_SEED_LOOKAHEAD + 1) * SLOTS_PER_EPOCH, the length of the lookahead, and S = SLOTS_PER_EPOCH. There are an epoch with epoch = e + MIN_SEED_LOOKAHEAD + 1 and a vector `last` of S proposers with getBeaconProposerIndices state epoch = .ok last, and (1) there is an infinite chain of states, starting at the state, in which every step succeeds, so a replay of a successful step never fails; (2) in every such chain the state k equals the initial state with only its lookahead replaced, and its lookahead at position i < L is the old lookahead at i + k * S when i + k * S < L, and `last` at (i + k * S - L) mod S otherwise: the old lookahead followed by `last` repeated, read k epochs along; the draw never changes because it reads no lookahead; (3) from k >= MIN_SEED_LOOKAHEAD + 1 every position i holds `last` at i mod S, so after MIN_SEED_LOOKAHEAD + 1 steps the announced proposers of the current epoch and of every lookahead epoch are those of one epoch. Lean, over ethereum/EthLib@7e6e4b91 (the track pin), no new definitions. Proof: the step is read through its epoch and its draw (the draw of a state that differs only in its lookahead is the same by unfolding), a state of a replay steps to a state of a replay with the same draw, the chain is built by choice, and (2) is an induction on k that splits the kept and appended entries and reduces the index modulo S.",
+  "novelty": "Replay laws of other steps are credited: #731 (sync aggregate), #739 (RANDAO), #769 (sync committee update) and #776 (Eth1 vote); each is about another function. #773 (credited) carries the lookahead over the upgrade and does not state the step. Of the PQ lookahead records, #494 (merged) states that each lookahead proposer is active in its epoch and #815 (open) states proposer selection, neither the step nor its iteration. Upstream's processProposerLookahead_spec is the case k = 1 of the closed form here; the replay itself, the success of every further step, the equality of the draws and the convergence to one epoch of proposers are not stated upstream.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/Proposers.lean#L104",
+      "relationship": "The function this record is about: drop the first epoch of entries of the lookahead and append the proposers of epoch e + MIN_SEED_LOOKAHEAD + 1 drawn on the state."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/Proofs/Proposers.lean#L234",
+      "relationship": "processProposerLookahead_spec: one step moves each entry one epoch back and ends with the proposers of the target epoch. This is the case k = 1 of clause (2); it says nothing of a second step."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/Proofs/Transition/Totality/ProposerLookahead.lean#L299",
+      "relationship": "processProposerLookahead_ok: one step succeeds under bounds. Not used; this record takes a successful step as given and proves that every further step succeeds."
+    },
+    {
+      "reference": "pq-evm-blueprints #731, #739, #769, #776, credited",
+      "relationship": "Replay laws of the sync aggregate, RANDAO, sync committee update and Eth1 vote steps: other functions, the same kind of fact. Not used."
+    },
+    {
+      "reference": "pq-evm-blueprints #773, credited",
+      "relationship": "The upgrade to PQ succeeds exactly when ...: it carries the lookahead over the upgrade and does not state the lookahead step. Not used."
+    }
+  ],
+  "research_direction": "IV-G (EthLib#5566): CL transitions on the pq branch",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/tree/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c",
+        "title": "ethereum/EthLib, pq branch at 7e6e4b91",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Pinned library. It defines the function this record is about and the accessors, arithmetic and state types its statement reads.",
+        "priority_evidence": "Those definitions are upstream's and predate this work. Only the exact characterization of the one function and its proof are claimed."
+      },
+      {
+        "reference": "https://github.com/ethereum/EIPs/blob/94433ac718cc93de3a0cc1ce674c019ccd4d1d5f/EIPS/eip-8530.md",
+        "title": "EIP-8530: Post-Quantum Consensus Signatures",
+        "authors": [
+          "Justin Traglia (@jtraglia)",
+          "Mikhail Kalinin (@mkalinin)",
+          "Kevaundray Wedderburn (@kevaundray)",
+          "Potuz (@potuz)"
+        ],
+        "relationship": "Specifies the post-quantum consensus fork whose state EthLib's PQ transitions model.",
+        "priority_evidence": "The EIP predates this work; only the machine-checked statement about EthLib's function is claimed."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/issues/5566",
+        "title": "pq: meta: consensus: track PQ Gasper on the pq branch",
+        "authors": [
+          "fradamt-agent"
+        ],
+        "relationship": "The tracking issue for PQ Gasper on EthLib's pq branch, the direction this record belongs to.",
+        "priority_evidence": "The issue sets the direction; it does not list this statement."
+      }
+    ],
+    "discovery_basis": "Found by asking of each epoch step what it does when applied to its own output, after the credited replay laws of the sync aggregate, RANDAO and sync committee steps (12 Dec 2026): the lookahead step is the one whose second application reads the same draw, so the replay is a closed form rather than a fixed point."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/pq-lookahead-replay.json",
+    "reproduce": "pnp check research/submissions/pq-lookahead-replay.json --lean (Policy v7 image sha256:ba418ed153df..., EthLib@7e6e4b91). Six kernels pass; axioms propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xb922EF713Eb02f449765Ef7fAc969AF8bB9E32F4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "acastellana, with Claude Sonnet 5.5. Credits: the ethereum/EthLib contributors wrote processProposerLookahead, getBeaconProposerIndices and the checked arithmetic they use. EIP-8530 is by Justin Traglia, Mikhail Kalinin, Kevaundray Wedderburn and Potuz."
+  },
+  "limitations": "Replaying an epoch step is not a reachable transition: the chain runs it once per epoch boundary. The result states what the step does on its own output, not an attack. The proposers `last` are the draw of getBeaconProposerIndices on the state, given by the theorem as a value, not computed; nothing is proved about the draw itself. SLOTS_PER_EPOCH > 0 is a hypothesis (a preset with no slots has an empty lookahead). The proof uses only fulu, so the law holds from Fusaka on; pq is stated because the record belongs to the PQ track. Nothing is proved about forks before Fulu."
+}
