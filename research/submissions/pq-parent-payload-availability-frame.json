@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib PQ consensus: exact availability reads after any successful parent payload step",
+  "claim": "For any successful EthLib processParentExecutionPayload and any queried slot, the availability read returns .ok true in the full-parent branch at the parent header slot's circular position. At every other position, and for an empty parent, the result equals the input read, including errors. The proof carries an availability frame through parent payment and every parent request class before applying the single circular write. It covers the Heze and PQ request paths.",
+  "novelty": "EthLib already proves that the full parent marks its own index and gives a general circular-buffer write lemma. The new result connects the full parent transition to every input availability read, without assuming any restriction on which or how many parent requests are present. Explicitly retaining the initial buffer through payment and all requests allows the exact relation to begin at the actual input state. The partial result in PR #538 derives which slot is read for a PQ attestation vote; it does not characterize writes to that slot by the parent transition.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/Transition/ParentPayload.lean",
+      "relationship": "Pinned parent-payload implementation with separate empty and full branches, payments, all request passes, and the final availability transition."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/Proofs/Transition/ParentPayload.lean",
+      "relationship": "Upstream decomposes the successful transition and proves the marked position reads true. We reuse these results and the request-processing frames to obtain the whole-buffer input/output read law."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/Proofs/Accessors.lean",
+      "relationship": "Imported proof that a successful circular write affects only the matching modular index and returns the written value there."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/538",
+      "relationship": "Complementary previous result identifying the queried index of a PQ attestation. It is credited for that read-side characterization, while this result concerns the update performed by the parent-payload transition."
+    }
+  ],
+  "research_direction": "IV-G: EthLib#5566, EIP-8483/8530 parent payload request frames and PQ consensus payload availability.",
+  "provenance": {
+    "mode": "integration",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/Proofs/Transition/ParentPayload.lean",
+        "title": "EthLib parent payload transition proofs",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "The operation decomposition and the parent-position write proof are upstream. The new argument composes the per-request availability frames and derives complete observational behavior.",
+        "priority_evidence": "Reviewed these pinned proofs, the payload input frames and PR #538, which characterizes an attestation's read slot."
+      }
+    ],
+    "discovery_basis": "Searched the pinned EthLib proof sources and open and closed blueprint PRs for payload availability, its circular reads and the reset operation. The related PR #538 was the closest submitted result and is attributed."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/pq-parent-payload-availability-frame.json",
+    "reproduce": "Run the pinned Policy v7 isolated Lean 4.36 six-checker preflight over PqParentAvailability.result."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xc69d1e6f333f83f57fca04b23ebe992781d7ce39",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Prepared for haris4587 by Codex. EthLib contributors wrote the parent transition and the imported decomposition, registry write frames and accessor facts. Codex assembled and proved the parent availability frame and lookup characterization."
+  },
+  "limitations": "Conditional on the actual parent transition succeeding. Makes no claim about the availability of a network payload, a change in attestation validity, or successful processing of arbitrary inputs. The circular positions are residue classes, so a slot farther away can alias the parent position. The evidence does not require any inequality on slot distance or constrain the remaining fields of the output state."
+}
